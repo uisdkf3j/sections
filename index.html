@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Scroll Snap</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            overflow-x: hidden;
+            height: 100%;
+        }
+
+        .container {
+            scroll-snap-type: y mandatory;
+            overflow-y: scroll;
+            height: 100vh;
+            width: 100vw;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .section {
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .section img {
+            display: block;
+            object-fit: contain;
+        }
+
+    </style>
+</head>
+<body>
+    <div class="container" id="container">
+        <div class="section">
+            <img src="Section 1.jpg" alt="Section 1" id="img1">
+        </div>
+        <div class="section">
+            <img src="Section 2.jpg" alt="Section 2" id="img2">
+        </div>
+        <div class="section">
+            <img src="Section 3.jpg" alt="Section 3" id="img3">
+        </div>
+        <div class="section">
+            <img src="Section 4.jpg" alt="Section 4" id="img4">
+        </div>
+        <div class="section">
+            <img src="Section 5.jpg" alt="Section 5" id="img5">
+        </div>
+        <div class="section">
+            <img src="Section 6.jpg" alt="Section 6" id="img6">
+        </div>
+    </div>
+
+    <script>
+        let baseWidth = null;
+        let baseHeight = null;
+        let scaleFactor = null;
+
+        function calculateScale() {
+            const firstImg = document.getElementById('img1');
+            
+            return new Promise((resolve) => {
+                if (firstImg.complete && firstImg.naturalHeight > 0) {
+                    baseWidth = firstImg.naturalWidth;
+                    baseHeight = firstImg.naturalHeight;
+                    const viewportHeight = window.innerHeight;
+                    scaleFactor = viewportHeight / baseHeight;
+                    resolve();
+                } else {
+                    firstImg.onload = () => {
+                        baseWidth = firstImg.naturalWidth;
+                        baseHeight = firstImg.naturalHeight;
+                        const viewportHeight = window.innerHeight;
+                        scaleFactor = viewportHeight / baseHeight;
+                        resolve();
+                    };
+                }
+            });
+        }
+
+        function applyScaling() {
+            if (!scaleFactor || !baseWidth) return;
+
+            // Calculate the scaled width based on first image (height = viewport height)
+            const viewportHeight = window.innerHeight;
+            const firstAspectRatio = baseWidth / baseHeight;
+            const scaledWidth = viewportHeight * firstAspectRatio;
+            
+            const allSections = document.querySelectorAll('.section');
+            
+            allSections.forEach((section, sectionIndex) => {
+                const images = section.querySelectorAll('img');
+                
+                images.forEach((img) => {
+                    const setImageSize = () => {
+                        const aspectRatio = img.naturalWidth / img.naturalHeight;
+                        
+                        // All images have the same width (from first image scaling)
+                        img.style.width = scaledWidth + 'px';
+                        img.style.height = (scaledWidth / aspectRatio) + 'px';
+                    };
+
+                    if (img.complete && img.naturalWidth > 0) {
+                        setImageSize();
+                    } else {
+                        img.onload = setImageSize;
+                    }
+                });
+                
+                // Set section height to match image height
+                const img = section.querySelector('img');
+                if (img && img.complete && img.naturalWidth > 0) {
+                    const aspectRatio = img.naturalWidth / img.naturalHeight;
+                    const imageHeight = scaledWidth / aspectRatio;
+                    section.style.height = imageHeight + 'px';
+                } else if (img) {
+                    img.onload = () => {
+                        const aspectRatio = img.naturalWidth / img.naturalHeight;
+                        const imageHeight = scaledWidth / aspectRatio;
+                        section.style.height = imageHeight + 'px';
+                    };
+                }
+            });
+        }
+
+        async function initialize() {
+            await calculateScale();
+            applyScaling();
+        }
+
+        // Handle window resize
+        let resizeTimeout;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimeout);
+            resizeTimeout = setTimeout(async () => {
+                await calculateScale();
+                applyScaling();
+            }, 100);
+        });
+
+        // Initialize on page load
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initialize);
+        } else {
+            initialize();
+        }
+    </script>
+</body>
+</html>
+
